@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot.Companion.withMutableSnapshot
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.google.samples.apps.nowinandroid.core.database.dao.NewsResourceDao
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
@@ -55,8 +56,15 @@ class ForYouViewModel @Inject constructor(
     private val getSaveableNewsResourcesStream: GetSaveableNewsResourcesStreamUseCase,
     getSortedFollowableAuthorsStream: GetSortedFollowableAuthorsStreamUseCase,
     getFollowableTopicsStream: GetFollowableTopicsStreamUseCase,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    newsResourceDao: NewsResourceDao,
 ) : ViewModel() {
+
+    /** How many stories are available offline, for the offline banner. */
+    val offlineCount: StateFlow<Int> = newsResourceDao.getNewsResourcesStream()
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
 
     private val followedInterestsUiState: StateFlow<FollowedInterestsUiState> =
         userDataRepository.userDataStream

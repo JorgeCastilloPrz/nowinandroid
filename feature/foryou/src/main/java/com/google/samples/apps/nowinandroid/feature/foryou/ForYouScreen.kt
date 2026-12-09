@@ -16,6 +16,16 @@
 
 package com.google.samples.apps.nowinandroid.feature.foryou
 
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +107,21 @@ internal fun ForYouRoute(
     val interestsSelectionState by viewModel.interestsSelectionUiState.collectAsStateWithLifecycle()
     val feedState by viewModel.feedState.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
+    val offlineCount by viewModel.offlineCount.collectAsStateWithLifecycle()
+    var online by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        connectivity.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { online = true }
+            override fun onLost(network: Network) { online = false }
+        })
+    }
+
+    if (!online) {
+        OfflineBanner(offlineCount)
+    }
 
     ForYouScreen(
         isSyncing = isSyncing,
@@ -108,6 +133,20 @@ internal fun ForYouRoute(
         onNewsResourcesCheckedChanged = viewModel::updateNewsResourceSaved,
         modifier = modifier
     )
+}
+
+@Composable
+private fun OfflineBanner(count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFFFE082))
+            .padding(12.dp),
+    ) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFF5D4037))
+        Spacer(Modifier.width(8.dp))
+        Text("You're offline. $count stories saved on this device.", color = Color(0xFF5D4037))
+    }
 }
 
 @Composable
