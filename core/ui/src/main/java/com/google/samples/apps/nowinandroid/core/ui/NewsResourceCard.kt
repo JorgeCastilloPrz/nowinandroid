@@ -109,6 +109,7 @@ fun NewsResourceCardExpanded(
                     Row {
                         NewsResourceAuthors(newsResource.authors)
                     }
+                    ReadingTime(newsResource)
                     Spacer(modifier = Modifier.height(12.dp))
                     Row {
                         NewsResourceTitle(
