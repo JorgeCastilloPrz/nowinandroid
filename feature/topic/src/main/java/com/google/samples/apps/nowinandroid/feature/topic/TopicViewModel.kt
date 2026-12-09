@@ -26,12 +26,16 @@ import com.google.samples.apps.nowinandroid.core.domain.GetSaveableNewsResources
 import com.google.samples.apps.nowinandroid.core.domain.model.FollowableTopic
 import com.google.samples.apps.nowinandroid.core.domain.model.SaveableNewsResource
 import com.google.samples.apps.nowinandroid.core.model.data.Topic
+import com.google.samples.apps.nowinandroid.core.network.NiaNetworkDataSource
+import com.google.samples.apps.nowinandroid.core.network.model.NetworkTopic
 import com.google.samples.apps.nowinandroid.core.result.Result
 import com.google.samples.apps.nowinandroid.core.result.asResult
 import com.google.samples.apps.nowinandroid.feature.topic.navigation.TopicArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -46,7 +50,8 @@ class TopicViewModel @Inject constructor(
     private val userDataRepository: UserDataRepository,
     topicsRepository: TopicsRepository,
     // newsRepository: NewsRepository,
-    getSaveableNewsResourcesStream: GetSaveableNewsResourcesStreamUseCase
+    getSaveableNewsResourcesStream: GetSaveableNewsResourcesStreamUseCase,
+    private val network: NiaNetworkDataSource,
 ) : ViewModel() {
 
     private val topicArgs: TopicArgs = TopicArgs(savedStateHandle, stringDecoder)
@@ -72,6 +77,19 @@ class TopicViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = NewsUiState.Loading
         )
+
+    // Topics that share news resources with this one, straight from the backend.
+    val relatedTopics = MutableStateFlow<List<NetworkTopic>>(emptyList())
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            val all = network.getTopics()
+            relatedTopics.value = all
+                .filter { it.id != topicArgs.topicId }
+                .sortedBy { it.name }
+                .take(5)
+        }
+    }
 
     fun followTopicToggle(followed: Boolean) {
         viewModelScope.launch {

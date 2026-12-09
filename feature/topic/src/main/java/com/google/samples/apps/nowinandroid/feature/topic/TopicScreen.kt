@@ -16,6 +16,7 @@
 
 package com.google.samples.apps.nowinandroid.feature.topic
 
+import com.google.samples.apps.nowinandroid.core.network.model.NetworkTopic
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,15 +72,30 @@ internal fun TopicRoute(
 ) {
     val topicUiState: TopicUiState by viewModel.topicUiState.collectAsStateWithLifecycle()
     val newsUiState: NewsUiState by viewModel.newUiState.collectAsStateWithLifecycle()
+    val relatedTopics by viewModel.relatedTopics.collectAsStateWithLifecycle()
 
     TopicScreen(
         topicUiState = topicUiState,
         newsUiState = newsUiState,
+        relatedTopics = relatedTopics,
         modifier = modifier,
         onBackClick = onBackClick,
         onFollowClick = viewModel::followTopicToggle,
         onBookmarkChanged = viewModel::bookmarkNews,
     )
+}
+
+@Composable
+private fun RelatedTopics(topics: List<NetworkTopic>) {
+    Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Text("Related topics", style = MaterialTheme.typography.titleMedium)
+        topics.forEach { topic ->
+            Text(
+                text = topic.name,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+        }
+    }
 }
 
 @VisibleForTesting
@@ -91,6 +107,7 @@ internal fun TopicScreen(
     onFollowClick: (Boolean) -> Unit,
     onBookmarkChanged: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    relatedTopics: List<NetworkTopic> = emptyList(),
 ) {
     val state = rememberLazyListState()
     TrackScrollJank(scrollableState = state, stateName = "topic:screen")
@@ -111,6 +128,9 @@ internal fun TopicScreen(
             }
             TopicUiState.Error -> TODO()
             is TopicUiState.Success -> {
+                if (relatedTopics.isNotEmpty()) {
+                    item { RelatedTopics(relatedTopics) }
+                }
                 item {
                     TopicToolbar(
                         onBackClick = onBackClick,
