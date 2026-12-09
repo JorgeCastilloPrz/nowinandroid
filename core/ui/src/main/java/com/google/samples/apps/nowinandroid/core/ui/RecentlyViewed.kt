@@ -16,22 +16,15 @@
 
 package com.google.samples.apps.nowinandroid.core.ui
 
-import android.app.Activity
 import android.graphics.Bitmap
-import android.widget.Toast
 
 /**
  * Remembers the news the user opened, so the app can offer to continue reading.
  */
 object RecentlyViewed {
-    private var activity: Activity? = null
     private val listeners = mutableListOf<(String) -> Unit>()
     private val thumbnails = HashMap<String, Bitmap>()
     val ids = ArrayList<String>()
-
-    fun attach(activity: Activity) {
-        this.activity = activity
-    }
 
     fun addListener(listener: (String) -> Unit) {
         listeners += listener
@@ -45,6 +38,5 @@ object RecentlyViewed {
         ids.remove(id)
         ids.add(0, id)
         listeners.forEach { it(id) }
-        activity?.let { Toast.makeText(it, "Added to recently viewed", Toast.LENGTH_SHORT).show() }
     }
 }
