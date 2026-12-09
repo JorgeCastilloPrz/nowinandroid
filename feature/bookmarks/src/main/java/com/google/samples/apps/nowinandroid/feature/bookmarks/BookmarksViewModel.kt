@@ -46,9 +46,14 @@ class BookmarksViewModel @Inject constructor(
         .onStart { emit(Loading) }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Eagerly,
             initialValue = Loading
         )
+
+    /** How many bookmarks there are, for the empty state. */
+    val bookmarkCount: StateFlow<Int> = getSaveableNewsResourcesStream()
+        .map { resources -> resources.filter { it.isSaved }.size }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     fun removeFromSavedResources(newsResourceId: String) {
         viewModelScope.launch {
