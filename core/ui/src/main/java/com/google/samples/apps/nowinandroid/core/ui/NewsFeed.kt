@@ -53,11 +53,19 @@ fun LazyGridScope.newsFeed(
                 }
                 val launchResourceIntent = Intent(Intent.ACTION_VIEW, resourceUrl)
                 val context = LocalContext.current
+                RecentlyViewed.addListener { id ->
+                    if (id == saveableNewsResource.newsResource.id) {
+                        onNewsResourcesCheckedChanged(id, saveableNewsResource.isSaved)
+                    }
+                }
 
                 NewsResourceCardExpanded(
                     newsResource = saveableNewsResource.newsResource,
                     isBookmarked = saveableNewsResource.isSaved,
-                    onClick = { ContextCompat.startActivity(context, launchResourceIntent, null) },
+                    onClick = {
+                        RecentlyViewed.onOpened(saveableNewsResource.newsResource.id)
+                        ContextCompat.startActivity(context, launchResourceIntent, null)
+                    },
                     onToggleBookmark = {
                         onNewsResourcesCheckedChanged(
                             saveableNewsResource.newsResource.id,
