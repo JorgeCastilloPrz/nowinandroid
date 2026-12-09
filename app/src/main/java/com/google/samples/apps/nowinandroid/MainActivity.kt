@@ -17,6 +17,7 @@
 package com.google.samples.apps.nowinandroid
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -41,9 +42,11 @@ import com.google.samples.apps.nowinandroid.core.data.util.NetworkMonitor
 import com.google.samples.apps.nowinandroid.core.designsystem.theme.NiaTheme
 import com.google.samples.apps.nowinandroid.core.model.data.DarkThemeConfig
 import com.google.samples.apps.nowinandroid.core.model.data.ThemeBrand
+import com.google.samples.apps.nowinandroid.core.ui.RecentlyViewed
 import com.google.samples.apps.nowinandroid.ui.NiaApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -68,6 +71,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         var uiState: MainActivityUiState by mutableStateOf(Loading)
+
+        RecentlyViewed.attach(this)
+        RecentlyViewed.addListener { id ->
+            title = "Continue reading $id"
+        }
+
+        // Tell the user when they go offline, wherever they are in the app.
+        GlobalScope.launch {
+            networkMonitor.isOnline.collect { online ->
+                if (!online) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "You're offline", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
 
         // Update the uiState
         lifecycleScope.launch {
